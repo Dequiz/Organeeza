@@ -19,6 +19,7 @@ struct FormExamsCard: View {
     @ScaledMetric(relativeTo: .body) private var dateFieldWidth = 100.0
 
     @State private var examToRemove: Exam?
+    @FocusState private var examFieldIsFocused : Bool
 
     static let shortDate = Date.VerbatimFormatStyle(
         format: "\(day: .twoDigits)/\(month: .twoDigits)/\(year: .twoDigits)",
@@ -67,6 +68,10 @@ struct FormExamsCard: View {
                                 .font(.callout)
                                 .fontWeight(.medium)
                         )
+                        .focused($examFieldIsFocused)
+                        .onChange(of: examFieldIsFocused, {
+                            formViewModel.sortExams()
+                        })
                         .foregroundStyle(Color("AvaliationTextColor"))
                         .font(.callout)
                         .fontWeight(.semibold)
@@ -119,6 +124,7 @@ struct FormExamsCard: View {
                 .disabled(!formViewModel.canAddExam)
             }
         }
+    
         .alert(item: $examToRemove) { exam in
             let name = exam.title.trimmingCharacters(in: .whitespacesAndNewlines)
             return Alert(

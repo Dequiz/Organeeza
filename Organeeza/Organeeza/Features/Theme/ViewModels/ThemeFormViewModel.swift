@@ -56,6 +56,8 @@ final class ThemeFormViewModel {
     var titleCharacterCount: Int {
         title.trimmingCharacters(in: .whitespacesAndNewlines).count
     }
+    
+    
 
     /// Indica se o botão de salvar pode ser habilitado com os valores atuais.
     var canSave: Bool { (try? validate()) != nil }
@@ -96,11 +98,13 @@ final class ThemeFormViewModel {
     /// Abre uma linha em branco. O campo de texto preenche o título e o seletor altera a data.
     func addExam() {
         guard canAddExam else { return }
+        sortExams()
         examsList.append(Exam(title: "", date: .now))
     }
 
     /// Retira a linha do formulário. A exclusão no banco acontece ao salvar.
     func removeExam(_ exam: Exam) {
+        sortExams()
         examsList.removeAll { $0 == exam }
         originals[exam] = nil
         if examsList.isEmpty {
@@ -161,6 +165,10 @@ final class ThemeFormViewModel {
             throw ThemeFormError.missingColor
         }
         return name
+    }
+    
+    func sortExams(){
+        examsList.sort{$0.date < $1.date}
     }
 
     /// Cria cópias editáveis das avaliações e guarda a correspondência com os objetos persistidos. Assim, cancelar descarta o rascunho e salvar atualiza as avaliações existentes com a mesma identidade.
