@@ -7,6 +7,7 @@
 
 import SwiftUI
 import SwiftData
+import UIKit
 
 /// Formulário de criação ou edição de um tema.
 ///
@@ -14,8 +15,11 @@ import SwiftData
 /// tema existente para editar ou apenas com o repositório para cadastrar.
 struct ThemeFormView: View {
     @State var formViewModel: ThemeFormViewModel
+    @State var showConfirmationCalendarAlert = false
+    @State private var showCalendarSettingsAlert = false
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
 
     @State private var confirmsThemeDeletion = false
     @State private var errorTitle = ""
@@ -29,6 +33,7 @@ struct ThemeFormView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     ThemeFormFields(formViewModel: formViewModel)
+                   
                     if let title = formViewModel.savedTitle {
                         Button(role: .destructive) {
                             confirmsThemeDeletion = true
@@ -69,18 +74,20 @@ struct ThemeFormView: View {
                     }
                     .tint(.primary)
                 }
-
+                
                 // Salvar (check em vidro preenchido)
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Salvar", systemImage: "checkmark") {
-                        do {
-                            try formViewModel.save()
-                            dismiss()
-                        } catch {
-                            errorMessage = (error as? LocalizedError)?.errorDescription
-                                ?? "Tente salvar o tema novamente."
-                            errorTitle = "Não foi possível salvar o tema"
-                            showsError = true
+                        Task {
+                            do {
+                                try await formViewModel.save()
+                                dismiss()
+                            } catch {
+                                errorMessage = (error as? LocalizedError)?.errorDescription
+                                    ?? "Tente salvar o tema novamente."
+                                errorTitle = "Não foi possível salvar o tema"
+                                showsError = true
+                            }
                         }
                     }
                     .labelStyle(.iconOnly)
@@ -89,10 +96,95 @@ struct ThemeFormView: View {
                 }
             }
         }
+        .onChange(of: formViewModel.includesExams) { _, isEnabled in
+            if isEnabled {
+                showConfirmationCalendarAlert = true
+            } else {
+                formViewModel.willSaveInCalendar = false
+            }
+        }
+        .overlay {
+            if showConfirmationCalendarAlert {
+                ZStack {
+                    Color.black.opacity(0.28)
+                        .ignoresSafeArea()
+
+                    VStack(alignment: .leading, spacing: 20) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("Adicionar ao calendário?")
+                                .font(.headline)
+                                .foregroundStyle(.primary)
+
+                            Text("As datas das avaliações e demandas deste tema serão adicionadas ao seu Calendário.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                                .multilineTextAlignment(.leading)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.top, 8)
+
+                        HStack(spacing: 12) {
+                            Button {
+                                formViewModel.willSaveInCalendar = false
+                                showConfirmationCalendarAlert = false
+                            } label: {
+                                Text("Cancelar")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                            }
+                            .buttonStyle(.bordered)
+                            .buttonBorderShape(.capsule)
+                            .tint(.primary)
+
+                            Button {
+                                showConfirmationCalendarAlert = false
+                                if CalendarManager.isPermissionDenied {
+                                    formViewModel.willSaveInCalendar = true
+                                    showCalendarSettingsAlert = true
+                                } else {
+                                    Task {
+                                        let granted = await CalendarManager().requestAccess()
+                                        formViewModel.willSaveInCalendar = granted
+                                    }
+                                }
+                            } label: {
+                                Text("Confirmar")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color("TitleCard"))
+                                    .frame(maxWidth: .infinity, minHeight: 36)
+                            }
+                            .buttonStyle(.glassProminent)
+                            .buttonBorderShape(.capsule)
+                            .tint(Color("MyRhythmVCardBackground"))
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: 300)
+                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 34, style: .continuous))
+                    .shadow(color: .black.opacity(0.18), radius: 24, y: 12)
+                    .padding(.horizontal, 32)
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.94)))
+            }
+        }
+        .animation(.spring(response: 0.28, dampingFraction: 0.88), value: showConfirmationCalendarAlert)
         .alert(errorTitle, isPresented: $showsError) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage)
+        }
+        .alert("Acesso ao Calendário desativado", isPresented: $showCalendarSettingsAlert) {
+            Button("Agora não", role: .cancel) {
+                formViewModel.willSaveInCalendar = false
+            }
+            Button("Abrir Ajustes") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    openURL(url)
+                }
+            }
+        } message: {
+            Text("Para adicionar avaliações ao seu Calendário, ative a permissão em Ajustes > Organeeza > Calendários.")
         }
     }
 }
@@ -120,7 +212,6 @@ struct ThemeFormFields: View {
             }
 
             FormExamsCard(formViewModel: formViewModel)
-
             VStack(alignment: .leading, spacing: 4) {
                 Toggle("Priorizar este tema", isOn: $formViewModel.isPriority)
                     .font(.callout.weight(.semibold))
