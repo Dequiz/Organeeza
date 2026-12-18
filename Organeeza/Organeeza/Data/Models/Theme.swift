@@ -43,6 +43,7 @@ final class Theme {
     var helpLevel: Int
     var colorKey: String
     var isPriority: Bool
+    var syncWithCalendar: Bool = false
     
     // MARK: - Estado do cronômetro
     /// Tempo acumulado antes das pausas, em segundos.
@@ -108,13 +109,14 @@ final class Theme {
     ///  > Important: O nível de ajuda aceita qualquer valor inteiro, mas a regra impõe que seu valor deve ser entre 1 e 5.
     ///  - colorKey: Nome da cor escolhida pelo usuário para o tema
     ///  - exams: Lista de avaliações, caso o usuário não tenha avaliações a lista fica vazia. []
-    init(id: UUID = UUID(), title: String, helpLevel: Int, colorKey: String, exams: [Exam] = [], isPriority: Bool = false) throws {
+    init(id: UUID = UUID(), title: String, helpLevel: Int, colorKey: String, exams: [Exam] = [], isPriority: Bool = false, syncWithCalendar: Bool = false) throws {
         self.id = id
         self.title = try Self.validate(title: title, helpLevel: helpLevel)
         self.helpLevel = helpLevel
         self.colorKey = colorKey
         self.exams = exams
         self.isPriority = isPriority
+        self.syncWithCalendar = syncWithCalendar
     }
 
     /// Valida o título e o nível de ajuda e devolve o título sem espaços ou quebras de linha nas pontas.
