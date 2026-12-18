@@ -47,6 +47,7 @@ final class ThemeFormViewModel {
     var helpLevel = 1
     var isPriority = false
     var colorKey = ""
+    var willSaveInCalendar = false
     private(set) var includesExams = false
     private(set) var examsList: [Exam] = []
 
@@ -83,6 +84,7 @@ final class ThemeFormViewModel {
         isPriority = theme.isPriority
         colorKey = theme.colorKey
         includesExams = theme.hasExam
+        willSaveInCalendar = theme.syncWithCalendar
         loadExams(from: theme)
     }
 
@@ -120,7 +122,7 @@ final class ThemeFormViewModel {
 
     /// Cria o tema ou atualiza o que foi aberto. Com o toggle desligado, salva sem avaliações.
     /// - Throws: Um erro de validação ou de gravação. A View pode manter a tela aberta para correção.
-    func save() throws {
+    func save() async throws {
         let name = try validate()
         let savedTheme: Theme
 
@@ -131,16 +133,37 @@ final class ThemeFormViewModel {
                 theme.isPriority = isPriority
                 theme.colorKey = colorKey
                 theme.exams = examsForSaving()
+                theme.syncWithCalendar = includesExams && willSaveInCalendar
             }
             savedTheme = theme
         } else {
-            savedTheme = try Theme(title: name, helpLevel: helpLevel, colorKey: colorKey, exams: examsForSaving(), isPriority: isPriority)
+            savedTheme = try Theme(
+                title: name,
+                helpLevel: helpLevel,
+                colorKey: colorKey,
+                exams: examsForSaving(),
+                isPriority: isPriority,
+                syncWithCalendar: includesExams && willSaveInCalendar
+            )
             try repository.add(savedTheme)
             theme = savedTheme
         }
-
         title = name
+        if savedTheme.syncWithCalendar {
+            await saveExamsInCalendar(exams: savedTheme.exams)
+        }
         loadExams(from: savedTheme)
+    }
+    
+    func saveExamsInCalendar(exams: [Exam]) async {
+       let calendar = CalendarManager()
+        for exam in exams{
+            do{
+                try await calendar.adicionarEvento(titulo: exam.title, inicio: exam.date)
+            }catch{
+               print(error.localizedDescription)
+            }
+        }
     }
 
     /// Valida o rascunho antes de alterar os objetos persistidos.
