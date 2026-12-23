@@ -30,6 +30,10 @@ struct AppTabView: View {
             states[theme.id] = StudyTimerLiveActivity.state(for: theme, recommendedMinutes: minutes[theme.id] ?? 0)
         }
 
+        let running = themes.reduce(into: [UUID: String]()) { result, theme in
+            if theme.timerStartedAt != nil { result[theme.id] = theme.title }
+        }
+
         TabView {
             Tab("Temas", systemImage: "list.clipboard.fill"){
                 ThemeCoordinatorView(recommendedMinutes: minutes)
@@ -51,6 +55,9 @@ struct AppTabView: View {
                     theme.updateTimerGoal(from: previous[theme.id], to: minutes)
                 }
             }
+        }
+        .onChange(of: running, initial: true) { _, current in
+            StudyTimerNotifications.sync(running: current)
         }
         .onChange(of: timers, initial: true) { previous, current in
             let initialSync = previous == current
