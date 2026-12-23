@@ -40,6 +40,18 @@ private struct TimerReadout: View {
     }
 }
 
+/// Logo do Organeeza para a Dynamic Island. A imagem fica no catálogo de assets da extensão.
+private struct LogoIcon: View {
+    var height: CGFloat = 14
+
+    var body: some View {
+        Image("LogoOrganeeza")
+            .resizable()
+            .scaledToFit()
+            .frame(height: height)
+    }
+}
+
 /// Configuração da Live Activity que apresenta o cronômetro do tema na tela bloqueada e na Dynamic
 /// Island.
 ///
@@ -83,16 +95,25 @@ struct liveTimerLiveActivity: Widget {
                 // Expanded UI goes here.  Compose the expanded UI through
                 // various regions, like leading/trailing/center/bottom
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "timer")
+                    LogoIcon(height: 28)
+                        .frame(height: 36)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     TimerReadout(phase: context.state.phase, isStale: context.isStale)
+                        .font(.title2.weight(.semibold))
+                        .monospacedDigit()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .frame(maxWidth: .infinity, minHeight: 36, alignment: .trailing)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     Text(context.state.themeTitle)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .center)
                 }
             } compactLeading: {
-                Image(systemName: "timer")
+                LogoIcon()
             } compactTrailing: {
                 TimerReadout(phase: context.state.phase, isStale: context.isStale)
                     .font(.caption.weight(.semibold))
@@ -102,7 +123,7 @@ struct liveTimerLiveActivity: Widget {
                     .minimumScaleFactor(0.85)
                     .frame(width: 60, alignment: .trailing)
             } minimal: {
-                Image(systemName: "timer")
+                LogoIcon()
             }
             .keylineTint(Color.red)
         }
