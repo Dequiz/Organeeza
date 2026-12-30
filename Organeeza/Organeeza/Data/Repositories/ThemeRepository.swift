@@ -140,6 +140,21 @@ struct ThemeRepository {
         }
     }
     
+    /// Adiciona uma nova demanda/avaliação a um tema existente na mesma transação.
+    func addExam(_ exam: Exam, to theme: Theme) throws {
+        try context.transaction {
+            context.insert(exam)
+            theme.exams.append(exam)
+        }
+    }
+
+    /// Alterna o estado de conclusão de uma demanda/avaliação.
+    func toggleExamCompletion(_ exam: Exam) throws {
+        try context.transaction {
+            exam.isCompleted.toggle()
+        }
+    }
+
     /// Remove uma avaliação existente de um tema
     ///
     ///  - Parameter exam: Recebe uma avaliação que será removida.
