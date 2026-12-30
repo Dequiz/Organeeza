@@ -38,6 +38,9 @@ struct AppTabView: View {
             Tab("Temas", systemImage: "list.clipboard.fill"){
                 ThemeCoordinatorView(recommendedMinutes: minutes)
             }
+            Tab("Demandas",systemImage: "checklist"){
+                DemandsView()
+            }
             Tab("Meu ritmo", systemImage: "waveform.path.ecg") {
                 MyRhythmView(
                     recommendedMinutes: minutes,

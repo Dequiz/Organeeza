@@ -34,6 +34,9 @@ enum Sheet: Identifiable {
     case manualTime(Theme)
     
     case editProfile
+
+    /// Formulário de criação de demanda
+    case newDemand(Date = .now)
     
     var id: String {
         switch self {
@@ -42,6 +45,7 @@ enum Sheet: Identifiable {
         case .editTheme: "editTheme"
         case .manualTime: "manualTime"
         case .editProfile: "editProfile"
+        case .newDemand: "newDemand"
         }
     }
 }
