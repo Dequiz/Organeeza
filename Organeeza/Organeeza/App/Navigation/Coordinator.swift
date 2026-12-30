@@ -70,6 +70,12 @@ final class Coordinator {
 
         case .editProfile:
             Text("Editar perfil")
+
+        case .newDemand(let initialDate):
+            let today = Calendar.current.startOfDay(for: .now)
+            let startDate = max(initialDate, today)
+            let viewModel = DemandFormViewModel(repository: repository, initialDate: startDate)
+            DemandFormSheet(formViewModel: viewModel)
         }
     }
     
