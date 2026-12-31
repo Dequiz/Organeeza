@@ -38,7 +38,13 @@ struct MyRhythmView: View {
     }
     
     private var dashboard: some View {
-        ScrollView {
+        let studied = viewModel.totalStudiedMinutes
+        let goal = viewModel.totalMinutes
+        let extra = studied - goal
+        let themes = viewModel.visibleThemes
+        let hasVisibleThemes = !viewModel.themes.isEmpty && !themes.isEmpty
+
+        return List {
             VStack(alignment: .leading, spacing: 24) {
                 // Header
                 VStack(alignment: .leading, spacing: 4) {
@@ -56,10 +62,6 @@ struct MyRhythmView: View {
                         .font(.system(size: 15))
                         .foregroundStyle(Color("ViewSubtitleColor"))
                 }
-                
-                let studied = viewModel.totalStudiedMinutes
-                let goal = viewModel.totalMinutes
-                let extra = studied - goal
                 
                 RhythmSummaryCard(
                     userName: viewModel.userName,
@@ -111,7 +113,6 @@ struct MyRhythmView: View {
                         .accessibilityLabel("Filtrar e ordenar temas")
                     }
                     
-                    let themes = viewModel.visibleThemes
                     if themes.isEmpty {
                         if viewModel.completionFilter == .incomplete {
                             EmptyStateView(
@@ -125,31 +126,57 @@ struct MyRhythmView: View {
                             )
                         }
                     }
-                    VStack(spacing: 16) {
-                        ForEach(themes) { theme in
-                            let studied = viewModel.formatted(viewModel.studiedMinutes(for: theme))
-                            let suggested = viewModel.formatted(viewModel.suggestedMinutes(for: theme))
-                            ThemeActionsMenu(theme: theme, coordinator: coordinator) {
-                                themeToDelete = theme
-                            } label: {
-                                ThemeProgressCard(
-                                    title: theme.title,
-                                    subtitle: viewModel.subtitle(for: theme),
-                                    studied: studied,
-                                    suggested: suggested,
-                                    progress: viewModel.progress(for: theme),
-                                    helpLevel: theme.helpLevel
-                                )
-                            }
-                        }
-                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 24)
-            .padding(.top, 18)
-            .padding(.bottom, 24)
+            .buttonStyle(.plain)
+            .listRowInsets(EdgeInsets(
+                top: 18,
+                leading: 24,
+                bottom: hasVisibleThemes ? 8 : 24,
+                trailing: 24
+            ))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
+
+            if !viewModel.themes.isEmpty {
+                ForEach(themes) { theme in
+                    let studiedTime = viewModel.formatted(viewModel.studiedMinutes(for: theme))
+                    let suggestedTime = viewModel.formatted(viewModel.suggestedMinutes(for: theme))
+
+                    ThemeActionsMenu(theme: theme, coordinator: coordinator) {
+                        themeToDelete = theme
+                    } label: {
+                        ThemeProgressCard(
+                            title: theme.title,
+                            subtitle: viewModel.subtitle(for: theme),
+                            studied: studiedTime,
+                            suggested: suggestedTime,
+                            progress: viewModel.progress(for: theme),
+                            helpLevel: theme.helpLevel
+                        )
+                    }
+                    .frame(maxWidth: .infinity)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button("Excluir", systemImage: "trash") {
+                            themeToDelete = theme
+                        }
+                        .tint(.red)
+
+                        Button("Editar", systemImage: "pencil") {
+                            coordinator.present(.editTheme(theme))
+                        }
+                    }
+                    .listRowInsets(EdgeInsets(top: 0, leading: 24, bottom: 0, trailing: 24))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+                }
+            }
         }
+        .listStyle(.plain)
+        .listRowSpacing(16)
+        .contentMargins(.bottom, hasVisibleThemes ? 24 : 0, for: .scrollContent)
+        .scrollContentBackground(.hidden)
         .background(Color("BackgroundColorView"))
         .onAppear {
             try? viewModel.load()
@@ -165,7 +192,9 @@ struct MyRhythmView: View {
                 message: Text("As avaliações e as sessões de estudo deste tema também serão excluídas."),
                 primaryButton: .destructive(Text("Excluir")) {
                     do {
-                        try viewModel.delete(theme: theme)
+                        try withAnimation {
+                            try viewModel.delete(theme: theme)
+                        }
                     } catch {
                         showsDeleteError = true
                     }
